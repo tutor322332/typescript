@@ -1,5 +1,486 @@
-<html>
-  <body>
-    Test3
-  </body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta property="og:image" content="https://i.imgur.com/xjc8TAN.png" />
+  <meta name="KeyWords" content="rust macroquad programming coding tutorial how to fractal graphics code guide coder">  
+<meta name="Description" content="Fractal graphics - click to zoom">	
+	
+    <title>Interactive Mandelbrot Set Tutorial - Rust & Macroquad</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #e0e0e0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(30, 30, 46, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            color: #00d9ff;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
+        }
+        
+        h2 {
+            color: #ff6b6b;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-left: 4px solid #ff6b6b;
+            padding-left: 15px;
+        }
+        
+        h3 {
+            color: #4ecdc4;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+        
+        p {
+            margin-bottom: 15px;
+            color: #d0d0d0;
+        }
+        
+        pre {
+            background: #1a1a1a;
+            border-left: 4px solid #00d9ff;
+            padding: 20px;
+            overflow-x: auto;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        code {
+            color: #00d9ff;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+        }
+        
+        .info-box {
+            background: rgba(0, 217, 255, 0.1);
+            border-left: 4px solid #00d9ff;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .warning-box {
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid #ffc107;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .math {
+            background: rgba(76, 175, 80, 0.1);
+            border-left: 4px solid #4caf50;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            font-style: italic;
+        }
+        
+        ul, ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+        
+        li {
+            margin-bottom: 8px;
+            color: #d0d0d0;
+        }
+        
+        strong {
+            color: #ff6b6b;
+        }
+        
+        .step {
+            background: rgba(255, 107, 107, 0.05);
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+        
+        .step-number {
+            display: inline-block;
+            background: #ff6b6b;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Interactive Mandelbrot Set in Rust</h1>
+        <p class="subtitle">A Complete Tutorial Using Macroquad<br><br>
+		<img src="https://i.imgur.com/xjc8TAN.png">
+		</p>
+        
+        <p>In this tutorial, we'll build an interactive Mandelbrot set visualizer from scratch. You'll learn about fractals, complex number mathematics, and real-time graphics rendering in Rust.</p>
+
+        <div class="info-box">
+            <strong>What You'll Build:</strong> A clickable fractal explorer where you can zoom infinitely into the beautiful Mandelbrot set, revealing endless self-similar patterns.
+        </div>
+
+        <h2>📚 What is the Mandelbrot Set?</h2>
+        
+        <p>The Mandelbrot set is a famous fractal defined by a simple iterative formula. For each point c in the complex plane, we repeatedly apply:</p>
+        
+        <div class="math">
+            z<sub>n+1</sub> = z<sub>n</sub>² + c<br>
+            Starting with z<sub>0</sub> = 0
+        </div>
+        
+        <p>If this sequence remains bounded (doesn't escape to infinity), the point c is in the Mandelbrot set. The beautiful colors come from counting how many iterations it takes for points to escape.</p>
+
+        <h2>🚀 Setup</h2>
+        
+        <div class="step">
+            <h3><span class="step-number">1</span>Create a New Project</h3>
+            <pre><code>cargo new mandelbrot_zoom
+cd mandelbrot_zoom</code></pre>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">2</span>Add Dependencies</h3>
+            <p>Edit <code>Cargo.toml</code> and add:</p>
+            <pre><code>[dependencies]
+macroquad = "0.4"</code></pre>
+            <p>Macroquad is a simple game library that makes it easy to draw graphics and handle input.</p>
+        </div>
+
+        <h2>🧩 Building the Program Step by Step</h2>
+		<div class="step">
+		Download <a href="main.rs">main.rs</a> if you want to skip the steps below.
+		</div>
+
+        <div class="step">
+            <h3><span class="step-number">3</span>Define Constants</h3>
+            <pre><code>use macroquad::prelude::*;
+
+const WIDTH: usize = 800;
+const HEIGHT: usize = 600;
+const MAX_ITER: u32 = 256;</code></pre>
+            <p><strong>WIDTH/HEIGHT:</strong> Window dimensions<br>
+            <strong>MAX_ITER:</strong> Maximum iterations before we assume a point is in the set (higher = more detail but slower)</p>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">4</span>Create the View Structure</h3>
+            <pre><code>struct View {
+    center_x: f64,
+    center_y: f64,
+    zoom: f64,
+}
+
+impl View {
+    fn new() -> Self {
+        Self {
+            center_x: -0.5,
+            center_y: 0.0,
+            zoom: 1.0,
+        }
+    }
+}</code></pre>
+            <p>The <code>View</code> tracks where we're looking in the complex plane. The Mandelbrot set is centered around (-0.5, 0) in the complex plane.</p>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">5</span>Convert Screen Coordinates to Complex Numbers</h3>
+<script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<!-- 728x90 -->
+<ins class="adsbygoogle"
+     style="display:inline-block;width:728px;height:90px"
+     data-ad-client="ca-pub-6354658871288161"
+     data-ad-slot="2045626349"></ins>
+<script>
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>	
+			
+            <pre><code>fn screen_to_complex(&self, x: f32, y: f32) -> (f64, f64) {
+    let aspect = WIDTH as f64 / HEIGHT as f64;
+    let range = 3.5 / self.zoom;
+    
+    let real = self.center_x + (x as f64 / WIDTH as f64 - 0.5) * range * aspect;
+    let imag = self.center_y + (y as f64 / HEIGHT as f64 - 0.5) * range;
+    
+    (real, imag)
+}</code></pre>
+            <p>This function maps screen pixels to complex numbers. The <code>aspect</code> ratio ensures circles stay circular, and <code>range</code> controls how much of the complex plane we see (smaller range = more zoomed in).</p>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">6</span>Implement the Mandelbrot Algorithm</h3>
+            <pre><code>fn mandelbrot(c_real: f64, c_imag: f64, max_iter: u32) -> u32 {
+    let mut z_real = 0.0;
+    let mut z_imag = 0.0;
+    let mut iter = 0;
+
+    while z_real * z_real + z_imag * z_imag <= 4.0 && iter < max_iter {
+        let temp = z_real * z_real - z_imag * z_imag + c_real;
+        z_imag = 2.0 * z_real * z_imag + c_imag;
+        z_real = temp;
+        iter += 1;
+    }
+
+    iter
+}</code></pre>
+            <p><strong>How it works:</strong></p>
+            <ul>
+                <li>We start with z = 0</li>
+                <li>Each iteration: z = z² + c (using complex arithmetic)</li>
+                <li>We check if |z|² > 4 (escape condition)</li>
+                <li>Count iterations until escape or max</li>
+            </ul>
+            <div class="math">
+                <strong>Complex multiplication:</strong> (a + bi)² = (a² - b²) + (2ab)i
+            </div>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">7</span>Create Beautiful Colors</h3>
+            <pre><code>fn color_from_iter(iter: u32, max_iter: u32) -> Color {
+    if iter == max_iter {
+        BLACK  // Point is in the set
+    } else {
+        let t = iter as f32 / max_iter as f32;
+        let hue = t * 360.0;
+        
+        let s = 0.8;  // Saturation
+        let v = if t < 0.5 { t * 2.0 } else { 1.0 };  // Value
+        
+        // HSV to RGB conversion
+        let c = v * s;
+        let x = c * (1.0 - ((hue / 60.0) % 2.0 - 1.0).abs());
+        let m = v - c;
+        
+        let (r, g, b) = match (hue / 60.0) as i32 {
+            0 => (c, x, 0.0),
+            1 => (x, c, 0.0),
+            2 => (0.0, c, x),
+            3 => (0.0, x, c),
+            4 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        
+        Color::new(r + m, g + m, b + m, 1.0)
+    }
+}</code></pre>
+            <p>We use HSV color space to create a smooth rainbow gradient based on escape time. Points in the set are black, while points outside get colors based on how quickly they escape.</p>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">8</span>Render the Mandelbrot Set</h3>
+            <pre><code>fn render_mandelbrot(view: &View) -> Image {
+    let mut img = Image::gen_image_color(WIDTH as u16, HEIGHT as u16, BLACK);
+    
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let (c_real, c_imag) = view.screen_to_complex(x as f32, y as f32);
+            let iter = mandelbrot(c_real, c_imag, MAX_ITER);
+            let color = color_from_iter(iter, MAX_ITER);
+            img.set_pixel(x as u32, y as u32, color);
+        }
+    }
+    
+    img
+}</code></pre>
+            <p>For every pixel, we convert it to a complex number, calculate its Mandelbrot value, and set its color.</p>
+            <div class="warning-box">
+                <strong>Performance Note:</strong> This is intentionally simple. For better performance, consider using parallel iterators with Rayon or GPU shaders.
+            </div>
+        </div>
+
+        <div class="step">
+            <h3><span class="step-number">9</span>Create the Main Loop</h3>
+            <pre><code>#[macroquad::main("Mandelbrot Zoom")]
+async fn main() {
+    let mut view = View::new();
+    let mut texture = Texture2D::from_image(&render_mandelbrot(&view));
+    let mut rendering = false;
+    
+    loop {
+        clear_background(BLACK);
+
+        // Left click to zoom in
+        if is_mouse_button_pressed(MouseButton::Left) && !rendering {
+            rendering = true;
+            let (mx, my) = mouse_position();
+            let (new_x, new_y) = view.screen_to_complex(mx, my);
+            view.center_x = new_x;
+            view.center_y = new_y;
+            view.zoom *= 2.0;
+            
+            let img = render_mandelbrot(&view);
+            texture = Texture2D::from_image(&img);
+            rendering = false;
+        }
+        
+        // Right click to zoom out
+        if is_mouse_button_pressed(MouseButton::Right) && !rendering {
+            rendering = true;
+            let (mx, my) = mouse_position();
+            let (new_x, new_y) = view.screen_to_complex(mx, my);
+            view.center_x = new_x;
+            view.center_y = new_y;
+            view.zoom /= 2.0;
+            
+            let img = render_mandelbrot(&view);
+            texture = Texture2D::from_image(&img);
+            rendering = false;
+        }
+        
+        // R to reset
+        if is_key_pressed(KeyCode::R) && !rendering {
+            rendering = true;
+            view = View::new();
+            let img = render_mandelbrot(&view);
+            texture = Texture2D::from_image(&img);
+            rendering = false;
+        }
+
+        draw_texture_ex(
+            &texture,
+            0.0, 0.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(WIDTH as f32, HEIGHT as f32)),
+                ..Default::default()
+            },
+        );
+        
+        // UI
+        draw_text("Left Click: Zoom In", 10.0, 20.0, 20.0, WHITE);
+        draw_text("Right Click: Zoom Out", 10.0, 40.0, 20.0, WHITE);
+        draw_text("R: Reset", 10.0, 60.0, 20.0, WHITE);
+        draw_text(&format!("Zoom: {:.1}x", view.zoom), 10.0, 80.0, 20.0, WHITE);
+
+        next_frame().await
+    }
+}</code></pre>
+            <p><strong>Key concepts:</strong></p>
+            <ul>
+                <li><code>rendering</code> flag prevents multiple renders at once</li>
+                <li>Mouse clicks get converted to complex coordinates</li>
+                <li>View center moves to the clicked point</li>
+                <li>Zoom multiplies/divides by 2 for smooth scaling</li>
+            </ul>
+        </div>
+
+        <h2>🎮 Running Your Program</h2>
+        <pre><code>cargo run --release</code></pre>
+        <p>Use <code>--release</code> for much better performance! Debug builds are very slow for this kind of computation.</p>
+
+        <h2>🎨 Enhancement Ideas</h2>
+        <ol>
+            <li><strong>Smooth coloring:</strong> Use fractional iteration counts for gradient smoothing</li>
+            <li><strong>Different color schemes:</strong> Try different color palettes</li>
+            <li><strong>Julia sets:</strong> Similar algorithm but fix c and vary starting z</li>
+            <li><strong>Parallel rendering:</strong> Use Rayon to compute multiple pixels simultaneously</li>
+            <li><strong>Progressive rendering:</strong> Show low-res preview while rendering high-res</li>
+            <li><strong>Save images:</strong> Export your favorite views as PNG files</li>
+        </ol>
+
+        <h2>🔬 Mathematical Deep Dive</h2>
+        
+        <div class="math">
+            <p><strong>Why does this work?</strong></p>
+            <p>The Mandelbrot set is the set of complex numbers c for which the iteration z<sub>n+1</sub> = z<sub>n</sub>² + c (starting with z<sub>0</sub> = 0) remains bounded.</p>
+            <p>We test for |z| > 2 because if any iterate exceeds this, the sequence will escape to infinity. We square this threshold to avoid square root calculations: |z|² = z_real² + z_imag² > 4.</p>
+        </div>
+
+        <h2>🐛 Troubleshooting</h2>
+        
+        <div class="warning-box">
+            <p><strong>Program is slow:</strong></p>
+            <ul>
+                <li>Always use <code>cargo run --release</code></li>
+                <li>Reduce MAX_ITER or resolution for faster rendering</li>
+                <li>Consider implementing parallel rendering with Rayon</li>
+            </ul>
+        </div>
+
+        <div class="info-box">
+            <p><strong>Want to learn more?</strong></p>
+            <ul>
+                <li>Explore the boundary between the black set and colored regions</li>
+                <li>Zoom into the "seahorse valley" at approximately (-0.75, 0.1)</li>
+                <li>Look for mini Mandelbrot sets that appear at deeper zoom levels</li>
+                <li>Try changing MAX_ITER at different zoom levels (higher zoom needs more iterations)</li>
+            </ul>
+        </div>
+
+        <h2>✨ Conclusion</h2>
+        <p>You've now built a fully interactive fractal explorer! This project combines mathematics, graphics programming, and user interaction. The Mandelbrot set has infinite detail—you can zoom forever and always find new patterns.</p>
+        
+        <p>The same techniques apply to rendering other fractals like Julia sets, the Burning Ship fractal, or Newton fractals. Experiment and have fun exploring the infinite!</p>
+    </div>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6354658871288161"
+     crossorigin="anonymous"></script>
+<!-- responsive2 -->
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-6354658871288161"
+     data-ad-slot="1619168262"
+     data-ad-format="auto"
+     data-full-width-responsive="true"></ins>
+<script>
+     (adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+
+<script type="text/javascript">
+var sc_project=9411562; 
+var sc_invisible=1; 
+var sc_security="cb2fda34"; 
+var scJsHost = (("https:" == document.location.protocol) ?
+"https://secure." : "http://www.");
+document.write("<sc"+"ript type='text/javascript' src='" +
+scJsHost+
+"statcounter.com/counter/counter.js'></"+"script>");
+</script>
+<noscript><div class="statcounter"><a title="web analytics"
+href="http://statcounter.com/" target="_blank"><img
+class="statcounter"
+src="http://c.statcounter.com/9411562/0/cb2fda34/1/"
+alt="web analytics"></a></div></noscript>  			
+			
+        </div>
+        
+    </div>		
+	
+</body>
 </html>
